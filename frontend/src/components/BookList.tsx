@@ -1,20 +1,28 @@
 import { useState } from "react";
 import { useBooks } from "../hooks/useBooks";
+import { useCart } from "../context/CartContext";
 
-export const BookList = () => {
-  // UI State dictates the arguments passed to our data hook
+interface BookListProps {
+  onOpenCart: () => void;
+}
+
+export const BookList = ({ onOpenCart }: BookListProps) => {
+  const [category, setCategory] = useState<string>("");
   const [pageNum, setPageNum] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [sortByTitle, setSortByTitle] = useState<boolean>(false);
 
-  // The hook does the heavy lifting
-  const { books, totalCount, isLoading, error } = useBooks(
+  // Consume our API hook with the new category parameter
+  const { books, totalCount, categories, isLoading, error } = useBooks(
+    category,
     pageNum,
     pageSize,
     sortByTitle,
   );
 
-  // Calculate total pages safely
+  // Consume our global Cart state
+  const { addToCart, itemCount } = useCart();
+
   const totalPages = Math.ceil(totalCount / pageSize);
 
   const handlePageChange = (newPage: number) => {
@@ -23,7 +31,11 @@ export const BookList = () => {
     }
   };
 
-  // Fail fast on loading or errors
+  const handleCategoryChange = (newCategory: string) => {
+    setCategory(newCategory);
+    setPageNum(1); // Always reset to page 1 when filtering
+  };
+
   if (isLoading)
     return (
       <div className="container mt-5">
@@ -37,8 +49,8 @@ export const BookList = () => {
 
   return (
     <div className="container mt-4 mb-5">
-      {/* Controls Section */}
-      <div className="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-3">
+      {/* Top Controls & Cart Summary */}
+      <div className="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3 border-bottom pb-3">
         <div>
           <label className="form-label fw-bold mb-1">Results per page:</label>
           <select
@@ -67,68 +79,130 @@ export const BookList = () => {
           </button>
         </div>
 
-        <div className="fw-bold pb-2">Total Books: {totalCount}</div>
+        <div className="d-flex align-items-center gap-3">
+          <span className="fw-bold">Total Books: {totalCount}</span>
+          {/* New Bootstrap Feature #1: Positioning + Badge */}
+          <button
+            className="btn btn-warning position-relative fw-bold"
+            onClick={onOpenCart}
+          >
+            Cart
+            {itemCount > 0 && (
+              <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                {itemCount}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Data Table */}
-      <div className="table-responsive shadow-sm">
-        <table className="table table-striped table-hover table-bordered mb-0">
-          <thead className="table-dark">
-            <tr>
-              <th>Title</th>
-              <th>Author</th>
-              <th>Publisher</th>
-              <th>ISBN</th>
-              <th>Classification</th>
-              <th>Category</th>
-              <th>Pages</th>
-              <th>Price</th>
-            </tr>
-          </thead>
-          <tbody>
+      {/* Bootstrap Grid Layout */}
+      <div className="row">
+        {/* Sidebar: Categories */}
+        <div className="col-md-3 mb-4">
+          <div className="card shadow-sm">
+            <div className="card-header bg-dark text-white fw-bold">
+              Categories
+            </div>
+            <ul className="list-group list-group-flush">
+              <li
+                className={`list-group-item list-group-item-action ${category === "" ? "active" : ""}`}
+                onClick={() => handleCategoryChange("")}
+                style={{ cursor: "pointer" }}
+              >
+                All Books
+              </li>
+              {categories.map((cat) => (
+                <li
+                  key={cat}
+                  className={`list-group-item list-group-item-action ${category === cat ? "active" : ""}`}
+                  onClick={() => handleCategoryChange(cat)}
+                  style={{ cursor: "pointer" }}
+                >
+                  {cat}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Main Content: Books Grid */}
+        <div className="col-md-9">
+          <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
             {books.length > 0 ? (
               books.map((book) => (
-                <tr key={book.bookId}>
-                  <td className="fw-bold">{book.title}</td>
-                  <td>{book.author}</td>
-                  <td>{book.publisher}</td>
-                  <td>{book.isbn}</td>
-                  <td>{book.classification}</td>
-                  <td>{book.category}</td>
-                  <td>{book.pageCount}</td>
-                  <td>${book.price.toFixed(2)}</td>
-                </tr>
+                <div className="col" key={book.bookId}>
+                  {/* New Bootstrap Feature #2: Cards with h-100 for equal height */}
+                  <div className="card h-100 shadow-sm border-secondary">
+                    <div className="card-body">
+                      <h5
+                        className="card-title fw-bold text-truncate"
+                        title={book.title}
+                      >
+                        {book.title}
+                      </h5>
+                      <h6 className="card-subtitle mb-2 text-muted">
+                        {book.author}
+                      </h6>
+                      <hr />
+                      <p className="card-text mb-1">
+                        <small>
+                          <strong>Publisher:</strong> {book.publisher}
+                        </small>
+                      </p>
+                      <p className="card-text mb-1">
+                        <small>
+                          <strong>Category:</strong> {book.category}
+                        </small>
+                      </p>
+                      <p className="card-text mb-1">
+                        <small>
+                          <strong>Pages:</strong> {book.pageCount}
+                        </small>
+                      </p>
+                      <h5 className="mt-3 text-success fw-bold">
+                        ${book.price.toFixed(2)}
+                      </h5>
+                    </div>
+                    <div className="card-footer bg-transparent border-top-0 pb-3">
+                      <button
+                        className="btn btn-primary w-100 fw-bold"
+                        onClick={() => addToCart(book)}
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+                  </div>
+                </div>
               ))
             ) : (
-              <tr>
-                <td colSpan={8} className="text-center py-4">
-                  No books found.
-                </td>
-              </tr>
+              <div className="col-12 text-center py-5">
+                <h4>No books found in this category.</h4>
+              </div>
             )}
-          </tbody>
-        </table>
-      </div>
+          </div>
 
-      {/* Pagination Controls */}
-      <div className="d-flex justify-content-between align-items-center mt-3">
-        <button
-          className="btn btn-secondary"
-          disabled={pageNum === 1}
-          onClick={() => handlePageChange(pageNum - 1)}
-        >
-          &laquo; Previous
-        </button>
-        <span className="fw-bold">
-          Page {pageNum} of {totalPages === 0 ? 1 : totalPages}
-        </span>
-        <button
-          className="btn btn-secondary"
-          disabled={pageNum >= totalPages || totalPages === 0}
-          onClick={() => handlePageChange(pageNum + 1)}
-        >
-          Next &raquo;
-        </button>
+          {/* Pagination Controls */}
+          <div className="d-flex justify-content-between align-items-center p-3 bg-light rounded border shadow-sm">
+            <button
+              className="btn btn-secondary"
+              disabled={pageNum === 1}
+              onClick={() => handlePageChange(pageNum - 1)}
+            >
+              &laquo; Previous
+            </button>
+            <span className="fw-bold">
+              Page {pageNum} of {totalPages === 0 ? 1 : totalPages}
+            </span>
+            <button
+              className="btn btn-secondary"
+              disabled={pageNum >= totalPages || totalPages === 0}
+              onClick={() => handlePageChange(pageNum + 1)}
+            >
+              Next &raquo;
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
