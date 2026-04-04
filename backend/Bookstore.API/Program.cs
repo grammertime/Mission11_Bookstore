@@ -15,11 +15,12 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowBookstoreApp",
         policy =>
         {
-            // We allow your local React app for now. 
-            // We will add your Azure Static Web App URL to this list later.
-            policy.WithOrigins("http://localhost:5173") 
-                  .AllowAnyHeader()
-                  .AllowAnyMethod();
+            policy.WithOrigins(
+                "http://localhost:5173", 
+                "https://lemon-plant-016ae271e.7.azurestaticapps.net"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
         });
 });
 
