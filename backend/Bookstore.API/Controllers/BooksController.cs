@@ -61,5 +61,72 @@ namespace Bookstore.API.Controllers
                 TotalCount = totalCount
             });
         }
+
+        // POST: api/books (Create)
+        [HttpPost]
+        public async Task<IActionResult> CreateBook([FromBody] Book book)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            // Force the ID to 0 so the database auto-increments it securely. 
+            book.BookId = 0; 
+
+            _context.Books.Add(book);
+            await _context.SaveChangesAsync();
+
+            // Returns a 200 OK with the newly created book (including its new DB-assigned ID)
+            return Ok(book);
+        }
+
+        // PUT: api/books/{id} (Update)
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateBook(int id, [FromBody] Book book)
+        {
+            // Fail fast if the route ID doesn't match the payload ID
+            if (id != book.BookId)
+            {
+                return BadRequest("ID mismatch in payload and route parameters.");
+            }
+
+            _context.Entry(book).State = EntityState.Modified;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!_context.Books.Any(e => e.BookId == id))
+                {
+                    return NotFound($"Book with ID {id} not found.");
+                }
+                else
+                {
+                    throw; // Re-throw if it's a genuine concurrency crash
+                }
+            }
+
+            // Returns 204 No Content on successful update
+            return NoContent();
+        }
+
+        // DELETE: api/books/{id} (Delete)
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteBook(int id)
+        {
+            var book = await _context.Books.FindAsync(id);
+            if (book == null)
+            {
+                return NotFound($"Book with ID {id} not found.");
+            }
+
+            _context.Books.Remove(book);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
     }
 }

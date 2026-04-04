@@ -18,7 +18,7 @@ export const useBooks = (
     const fetchCategories = async () => {
       try {
         const response = await fetch(
-          `http://localhost:5163/api/books/categories`,
+          `https://bookstore-api-gfawson-b2duf7dfcscbh2g4.centralus-01.azurewebsites.net/api/books/categories`,
         );
         if (response.ok) {
           const data = await response.json();
@@ -41,7 +41,7 @@ export const useBooks = (
 
       try {
         // Build the URL dynamically. If category exists, append it.
-        let url = `http://localhost:5163/api/books?pageNum=${pageNum}&pageSize=${pageSize}&sortByTitle=${sortByTitle}`;
+        let url = `https://bookstore-api-gfawson-b2duf7dfcscbh2g4.centralus-01.azurewebsites.net/api/books?pageNum=${pageNum}&pageSize=${pageSize}&sortByTitle=${sortByTitle}`;
         if (category) {
           url += `&category=${encodeURIComponent(category)}`;
         }

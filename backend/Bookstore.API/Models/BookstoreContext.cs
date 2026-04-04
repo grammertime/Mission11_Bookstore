@@ -17,22 +17,15 @@ public partial class BookstoreContext : DbContext
 
     public virtual DbSet<Book> Books { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlite("Data Source=Bookstore.sqlite");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<Book>(entity =>
         {
-            entity.HasIndex(e => e.BookId, "IX_Books_BookID").IsUnique();
-
-            entity.Property(e => e.BookId).HasColumnName("BookID");
-            entity.Property(e => e.Isbn).HasColumnName("ISBN");
-        });
-
-        OnModelCreatingPartial(modelBuilder);
-    }
-
+            // Seed a foundational dataset. 
+            // You will use your new Admin React UI to add the rest later.
+            modelBuilder.Entity<Book>().HasData(
+                new Book { BookId = 1, Title = "Les Miserables", Author = "Victor Hugo", Publisher = "Signet", Isbn = "978-0451419439", Classification = "Fiction", Category = "Classic", PageCount = 1488, Price = 9.95 },
+                new Book { BookId = 2, Title = "Deep Work", Author = "Cal Newport", Publisher = "Grand Central Publishing", Isbn = "978-1455586691", Classification = "Non-Fiction", Category = "Self-Help", PageCount = 304, Price = 14.99 },
+                new Book { BookId = 3, Title = "The Great Train Robbery", Author = "Michael Crichton", Publisher = "Vintage", Isbn = "978-0804171281", Classification = "Fiction", Category = "Historical", PageCount = 288, Price = 15.95 }
+            );
+        }
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }

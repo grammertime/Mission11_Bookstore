@@ -8,17 +8,19 @@ builder.Services.AddControllers();
 
 // 1. Register the DbContext for Dependency Injection
 builder.Services.AddDbContext<BookstoreContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("BookstoreConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("BookstoreConnection")));
 
-// 2. Configure a STRICT CORS Policy for the Vite frontend
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowViteApp", policy =>
-    {
-        policy.WithOrigins("http://localhost:5173") // No wildcards. Strict URL only.
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
+    options.AddPolicy("AllowBookstoreApp",
+        policy =>
+        {
+            // We allow your local React app for now. 
+            // We will add your Azure Static Web App URL to this list later.
+            policy.WithOrigins("http://localhost:5173") 
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        });
 });
 
 var app = builder.Build();
@@ -28,6 +30,8 @@ app.UseHttpsRedirection();
 
 // 3. Enable CORS (Must be BEFORE Authorization and MapControllers)
 app.UseCors("AllowViteApp");
+
+app.UseCors("AllowBookstoreApp");
 
 app.UseAuthorization();
 
